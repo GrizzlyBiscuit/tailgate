@@ -80,7 +80,10 @@ tailgate is in the [official Hermes plugin catalog](https://github.com/NousResea
 so installing by name gets the reviewed, pinned release. To run the latest `main` instead, install
 from `https://github.com/c0mrade/tailgate` or copy this directory to `~/.hermes/plugins/tailgate`.
 
-Tell tailgate where your jobs are (see *Job sources*), restart Hermes (`hermes-gateway` and, if
+Out of the box, tailgate uses its bundled local source (see *Job sources*): register a
+handed-off process with `scripts/tailgate-local-jobs.py add NAME PID` and it is reported
+until you stamp it `done`. To follow jobs on other machines instead, tell tailgate where
+your jobs are (see *Job sources*). Either way, restart Hermes (`hermes-gateway` and, if
 you use web chats, `hermes-dashboard`: each loads plugins once at start), then schedule the
 progress round:
 
@@ -185,6 +188,22 @@ plugins:
 
 or with `hermes config set plugins.entries.tailgate.settings.sources '[{"name": "openhands", "command": ["ssh", "sandbox", "openhands-remote", "watch", "--json"]}]'`.
 Restart the gateway after changing sources.
+
+### Bundled local source (zero config)
+
+With no sources configured, tailgate falls back to a bundled local source instead of
+silently reporting nothing. A job is one JSON file per handed-off process in
+`<plugin-data>/tailgate/local-jobs/`, managed by the helper script:
+
+```bash
+scripts/tailgate-local-jobs.py add build-1 12345      # register a running pid
+scripts/tailgate-local-jobs.py note build-1 --progress "step 4/9" --last "bundle exec rspec"
+scripts/tailgate-local-jobs.py done build-1           # or: done build-1 --failed
+```
+
+A job reports `running` while its exact pid is alive, its stamped final state afterwards,
+and `incomplete` if the pid vanished without a stamp. Configuring any source in
+`config.yaml` replaces the bundled one entirely.
 
 `hermes tailgate setup` records the jobs that already exist as history, and they are never announced.
 Every job that appears after that gets its finish line, even one that starts and ends between two

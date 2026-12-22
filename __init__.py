@@ -10,6 +10,7 @@ from pathlib import Path
 
 from .hermes_adapter import cli, commands, tool
 from .tailgate_core import Source, Store, Tracker, save_settings
+from .tailgate_core.local_jobs import default_source
 
 
 def _data_dir(ctx) -> Path:
@@ -22,6 +23,11 @@ def _data_dir(ctx) -> Path:
 def register(ctx):
     data_dir = _data_dir(ctx)
     sources = Source.from_config(ctx.get_config("sources", default=[]))
+    if not sources:
+        # Zero-config: the bundled local source, so a fresh install reports
+        # real jobs instead of silently reporting nothing. Any configured
+        # source replaces it entirely.
+        sources = [default_source(Path(__file__).resolve().parent, data_dir)]
     save_settings(data_dir, sources)  # the cron tick reads this snapshot; refreshed on every load
     tracker = Tracker(Store(data_dir), sources)
     commands.register(ctx, tracker)
